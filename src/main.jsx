@@ -145,7 +145,7 @@ function App() {
         <div className="hero-stars"/><div className="hero-copy"><div className="eyebrow"><span className="live-dot"/> UMA REDE. VÁRIOS UNIVERSOS.</div>
           <h1>Um universo de<br/><span>servidores conectados.</span></h1>
           <p>Descubra comunidades, encontre novas aventuras e conecte-se a servidores que fazem parte do universo Satellit.</p>
-          <div className="hero-actions"><button className="button-primary" onClick={copyIp}>{copied?<Check size={17}/>:<Copy size={17}/>} {copied?"IP copiado!":"Copiar IP do servidor"}</button><button className="button-ghost" onClick={()=>document.getElementById("partners")?.scrollIntoView({behavior:"smooth"})}>Explorar parceiros <ArrowDown size={16}/></button></div>
+          <div className="hero-actions"><button className="button-primary" onClick={copyIp}>{copied?<Check size={17}/>:<Copy size={17}/>} {copied?"IP copiado!":"Copiar IP do servidor"}</button><button className="button-ghost" onClick={()=>document.getElementById("partners")?.scrollIntoView({behavior:"smooth"})}>Explorar servidores <ArrowDown size={16}/></button></div>
           <div className="ip-line"><span className="ip-indicator"/> {SERVER_IP} <span>JAVA + BEDROCK</span></div>
         </div>
         <NetworkPlanet/>
