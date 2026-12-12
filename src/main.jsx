@@ -118,7 +118,8 @@ function App() {
     const hash=window.location.hash.slice(1);
     if(hash.startsWith("/server/")) setRoute({page:"server",id:hash.split("/")[2]});
     else if(hash==="/request") setRoute({page:"request"});
-    else if(hash==="/admin") setRoute({page:"admin"});\n    else if(hash==="/premium") setRoute({page:"premium"});
+    else if(hash==="/admin") setRoute({page:"admin"});
+    else if(hash==="/premium") setRoute({page:"premium"});
     const onHash=()=>{const h=window.location.hash.slice(1);if(h.startsWith("/server/"))setRoute({page:"server",id:h.split("/")[2]});else if(h==="/request")setRoute({page:"request"});else if(h==="/admin")setRoute({page:"admin"});else if(h==="/premium")setRoute({page:"premium"});else setRoute({page:"home"});};
     window.addEventListener("hashchange",onHash);return()=>window.removeEventListener("hashchange",onHash);
   },[]);
