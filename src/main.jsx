@@ -54,7 +54,7 @@ function NetworkPlanet() {
 function Header({ user, isAdmin, premiumEnabled, avatar, onLogin, onLogout, navigate }) {
   return <header className="topbar">
     <button className="brand" onClick={()=>navigate("home")}><Logo/><span>Satellit<span className="brand-mc">MC</span></span></button>
-    <nav className="top-links"><button onClick={()=>navigate("home")}>Início</button><button onClick={()=>navigate("request")}>Adicionar servidor</button>{premiumEnabled&&<button className="premium-nav" onClick={()=>window.open("#/premium","_blank","noopener,noreferrer")}><Crown size={14}/> Premium</button>}<a href={DISCORD} target="_blank" rel="noreferrer">Discord <ArrowUpRight size={14}/></a></nav>
+    <nav className="top-links"><button onClick={()=>navigate("home")}>Início</button><button onClick={()=>navigate("request")}>Adicionar servidor</button><button className="premium-nav" onClick={()=>window.open(`${window.location.origin}${window.location.pathname}#/premium`,"_blank","noopener,noreferrer")}><Crown size={14}/> Premium</button><a href={DISCORD} target="_blank" rel="noreferrer">Discord <ArrowUpRight size={14}/></a></nav>
     <div className="top-actions"><a className="discord-top" href={DISCORD} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Entrar no Discord</a>
       <button className="avatar-button" title={user?"Perfil administrativo":"Entrar como administrador"} onClick={user?onLogout:onLogin}>
         {user && avatar ? <img src={avatar} alt="Perfil"/> : <UserRound size={19}/>}
