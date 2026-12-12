@@ -5,3 +5,30 @@
 .brand-mark.satellite-brand-image.small{width:38px;height:38px;}
 .intro-satellite .brand-mark.satellite-brand-image{width:150px;height:125px;}
 @media(max-width:700px){.brand-mark.satellite-brand-image{width:40px;height:40px}.intro-satellite .brand-mark.satellite-brand-image{width:135px;height:112px}}
+
+/* Premium area */
+.premium-nav{display:inline-flex!important;align-items:center;gap:7px;color:#e6c77b!important}
+.premium-nav svg{color:#f2cf72}
+.premium-admin{display:grid;gap:20px}
+.premium-toggle-panel{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.premium-toggle-panel h2{font:600 20px 'Space Grotesk';margin:7px 0}
+.premium-toggle-panel p,.payment-warning{font-size:11px;line-height:1.7;color:#8da4ba;margin:5px 0 0}
+.premium-switch{display:flex!important;align-items:center;gap:10px;color:#e8d59a!important;font-size:12px!important;white-space:nowrap}
+.premium-switch input{width:18px!important;height:18px;accent-color:#d5a83c}
+.premium-products-panel{margin-top:0}
+.premium-page{max-width:1100px}
+.premium-page-heading{text-align:center;padding:35px 0 42px}
+.premium-page-heading h1{font:700 clamp(36px,5vw,52px) 'Space Grotesk';margin:12px 0}
+.premium-page-heading h1 span{color:#e8c56c}
+.premium-page-heading p{font-size:13px;color:#91a7bc}
+.premium-public-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.premium-product-card{padding:25px;border:1px solid rgba(218,183,100,.25);border-radius:16px;background:linear-gradient(145deg,rgba(74,58,25,.24),#0b1627 65%);display:flex;flex-direction:column;align-items:flex-start;gap:11px}
+.premium-product-card>svg{color:#e8c56c}
+.premium-product-card h2{font:600 20px 'Space Grotesk';margin:0}
+.premium-product-card>p{font-size:12px;line-height:1.7;color:#9aafc4;min-height:42px;margin:0}
+.premium-product-card>strong{font:700 28px 'Space Grotesk';color:#f1d58e}
+.premium-product-card>small{font-size:10px;color:#8ca2b8}
+.premium-payment-info{width:100%;margin-top:12px;padding-top:13px;border-top:1px solid rgba(218,183,100,.16)}
+.premium-payment-info p{font-size:11px;color:#a9bdcf;line-height:1.7;overflow-wrap:anywhere}
+.premium-payment-info .button-outline{margin-top:10px}
+@media(max-width:700px){.premium-toggle-panel{align-items:flex-start;flex-direction:column}.premium-page-heading{padding-top:20px}}
