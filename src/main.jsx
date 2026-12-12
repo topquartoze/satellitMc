@@ -76,7 +76,7 @@ function Modal({ children, onClose }) {
     <button className="modal-close" onClick={onClose}><X size={18}/></button>{children}
   </section></div>;
 }
-function isVideoBanner(url="") { return /\\.mp4(?:$|[?#])/i.test(url); }
+function isVideoBanner(url="") { return String(url).toLowerCase().split(/[?#]/)[0].endsWith(".mp4"); }
 function BannerMedia({ url, alt }) { return isVideoBanner(url) ? <video src={url} aria-label={alt} autoPlay muted loop playsInline preload="metadata"/> : <img src={url} alt={alt}/>; }
 function ServerCard({ server, onOpen }) {
   return <button className="server-card" onClick={()=>onOpen(server.id)}>
@@ -137,7 +137,7 @@ function App() {
   function startEdit(s){setEditing(s);setForm({...s,tags:(s.tags||[]).join(", ")});window.scrollTo({top:0,behavior:"smooth"});}
   async function removeServer(id){if(!confirm("Deseja realmente remover este servidor da lista?"))return;const {error}=await supabase.from("servers").delete().eq("id",id);if(error)setNotice("Erro ao remover: "+error.message);else{await loadServers();setNotice("Servidor removido.");}}
   async function sendRequest(e){e.preventDefault();const {error}=await supabase.from("server_requests").insert(request);if(error){setNotice("Não foi possível enviar: "+error.message);return;}setRequest({server_name:"",discord_url:"",contact_email:"",message:""});setNotice("Solicitação enviada! Nossa equipe entrará em contato.");}
-  async function uploadFile(e,key){const file=e.target.files?.[0];if(!file)return;const isVideo=file.type==="video/mp4"||/\\.mp4$/i.test(file.name);if(key==="banner_url"&&file.type.startsWith("video/")&&!isVideo){setNotice("Formato de vídeo não suportado. Envie um MP4.");e.target.value="";return;}if(key==="logo_url"&&isVideo){setNotice("Vídeos só podem ser usados como banner.");e.target.value="";return;}try{const url=await uploadServerImage(file);setForm(f=>({...f,[key]:url}));setNotice(isVideo?"Vídeo MP4 enviado com sucesso.":"Imagem enviada. GIFs animados são aceitos.");}catch(err){setNotice("Falha no envio do arquivo: "+err.message);}finally{e.target.value="";}}
+  async function uploadFile(e,key){const file=e.target.files?.[0];if(!file)return;const isVideo=file.type==="video/mp4"||file.name.toLowerCase().endsWith(".mp4");if(key==="banner_url"&&file.type.startsWith("video/")&&!isVideo){setNotice("Formato de vídeo não suportado. Envie um MP4.");e.target.value="";return;}if(key==="logo_url"&&isVideo){setNotice("Vídeos só podem ser usados como banner.");e.target.value="";return;}try{const url=await uploadServerImage(file);setForm(f=>({...f,[key]:url}));setNotice(isVideo?"Vídeo MP4 enviado com sucesso.":"Imagem enviada. GIFs animados são aceitos.");}catch(err){setNotice("Falha no envio do arquivo: "+err.message);}finally{e.target.value="";}}
 
   return <div className="app-shell">
     {intro&&<div className="intro-screen"><div className="intro-stars"/><div className="intro-satellite"><Logo/></div><p>Conectando universos...</p></div>}
