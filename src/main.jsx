@@ -90,8 +90,17 @@ function ServerCard({ server, onOpen }) {
     </div>
   </button>;
 }
+function getRouteFromHash() {
+  const hash = window.location.hash.slice(1);
+  if (hash.startsWith("/server/")) return { page: "server", id: hash.split("/")[2] };
+  if (hash === "/request") return { page: "request", id: null };
+  if (hash === "/admin") return { page: "admin", id: null };
+  if (hash === "/premium") return { page: "premium", id: null };
+  return { page: "home", id: null };
+}
+
 function App() {
-  const [route,setRoute] = useState({page:"home",id:null});
+  const [route,setRoute] = useState(getRouteFromHash);
   const [servers,setServers] = useState([]);
   const [loading,setLoading] = useState(true);
   const [intro,setIntro] = useState(!sessionStorage.getItem("satellit-intro"));
@@ -119,13 +128,9 @@ function App() {
 
   const navigate = (page,id=null) => { setRoute({page,id}); window.scrollTo({top:0,behavior:"smooth"}); };
   useEffect(()=>{
-    const hash=window.location.hash.slice(1);
-    if(hash.startsWith("/server/")) setRoute({page:"server",id:hash.split("/")[2]});
-    else if(hash==="/request") setRoute({page:"request"});
-    else if(hash==="/admin") setRoute({page:"admin"});
-    else if(hash==="/premium") setRoute({page:"premium"});
-    const onHash=()=>{const h=window.location.hash.slice(1);if(h.startsWith("/server/"))setRoute({page:"server",id:h.split("/")[2]});else if(h==="/request")setRoute({page:"request"});else if(h==="/admin")setRoute({page:"admin"});else if(h==="/premium")setRoute({page:"premium"});else setRoute({page:"home"});};
-    window.addEventListener("hashchange",onHash);return()=>window.removeEventListener("hashchange",onHash);
+    const onHash=()=>setRoute(getRouteFromHash());
+    window.addEventListener("hashchange",onHash);
+    return()=>window.removeEventListener("hashchange",onHash);
   },[]);
   useEffect(()=>{window.location.hash=route.page==="home"?"":route.page==="server"?`/server/${route.id}`:route.page==="request"?"/request":route.page==="premium"?"/premium":"/admin";},[route]);
   async function loadServers(){
