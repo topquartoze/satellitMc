@@ -13,9 +13,8 @@ const SERVER_IP = "satellitmc.minecraft.ceu.gg";
 const labelType = { associado: "Associado", patrocinador: "Patrocinador", pego: "Pego" };
 
 function Logo({ small = false }) {
-  return <span className={`brand-mark ${small ? "small" : ""}`} aria-label="Satellit MC">
-    <span className="brand-orbit orbit-a"/><span className="brand-orbit orbit-b"/>
-    <span className="brand-core"><Rocket size={small ? 17 : 21}/></span>
+  return <span className={`brand-mark satellite-brand-image ${small ? "small" : ""}`} aria-label="Satellit MC">
+    <img src="/satellite-logo.svg" alt="" />
   </span>;
 }
 function NetworkPlanet() {
