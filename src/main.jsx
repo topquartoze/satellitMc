@@ -138,7 +138,7 @@ function App() {
   async function uploadFile(e,key){const file=e.target.files?.[0];if(!file)return;try{const url=await uploadServerImage(file);setForm(f=>({...f,[key]:url}));setNotice("Imagem enviada. GIFs animados são aceitos.");}catch(err){setNotice("Falha no envio da imagem: "+err.message);}}
 
   return <div className="app-shell">
-    {intro&&<div className="intro-screen"><div className="intro-stars"/><div className="intro-satellite"><Logo/><span>SATELLIT</span></div><p>Conectando universos...</p></div>}
+    {intro&&<div className="intro-screen"><div className="intro-stars"/><div className="intro-satellite"><Logo/></div><p>Conectando universos...</p></div>}
     <Header user={user} avatar={avatar} onLogin={()=>setLoginOpen(true)} onLogout={logout} navigate={navigate}/>
     {route.page==="home"&&<main>
       <section className="hero">
