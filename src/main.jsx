@@ -175,7 +175,72 @@ function App() {
       </section>
       <section className="join-banner"><div className="join-glow"/><div><span className="section-kicker">FAÇA PARTE DA REDE</span><h2>Seu servidor pode estar<br/>entre os próximos.</h2><p>Conheça os critérios para entrar na lista de parceiros Satellit.</p></div><button className="button-primary" onClick={()=>navigate("request")}>Pedir adição <ArrowUpRight size={16}/></button></section>
     </main>}
-    {route.page==="premium"&&<main className="inner-page premium-page">{!premiumSettings.enabled?<div className="empty-state"><LockKeyhole size={38}/><h2>Área Premium fechada</h2><p>Esta área está temporariamente indisponível.</p><button className="button-primary" onClick={()=>navigate("home")}>Voltar ao início</button></div>:<><div className="premium-page-heading"><span className="section-kicker">SATELLIT MC · LOJA</span><h1>Área <span>Premium</span></h1><p>Escolha um benefício e envie seu pedido. Cada compra é cobrada uma única vez, sem renovação automática.</p></div><div className="premium-public-grid">{premiumProducts.filter(p=>p.active).map(p=><article className="premium-product-card" key={p.id}><Crown size={25}/><h2>{p.name}</h2><p>{p.description}</p><strong>R$ {(p.price_cents/100).toFixed(2).replace(".",",")}</strong><small>{p.duration||"Duração a combinar"}</small><button className="button-primary full" onClick={()=>{setSelectedPremium(p.id);setOrderSubmitted(false);setOrderForm({bank_account_name:"",gmail:"",extra_fields:{},payment_method:premiumSettings.pix_enabled!==false?"pix":premiumSettings.card_enabled?"card":"other"});}}>Solicitar compra</button></article>)}</div>{selectedPremium&&<section className="admin-panel premium-order-form"><div className="panel-heading"><h2>Dados para o pedido</h2><button className="text-link" onClick={()=>setSelectedPremium(null)}>Cancelar</button></div><form className="admin-form" onSubmit={submitPremiumOrder}><label>Nome da conta do banco<input required maxLength="120" value={orderForm.bank_account_name} onChange={e=>setOrderForm({...orderForm,bank_account_name:e.target.value})} placeholder="Nome que aparece na conta"/></label><label>Gmail<input required type="email" pattern=".+@gmail\.com" title="Use um endereço @gmail.com" maxLength="254" value={orderForm.gmail} onChange={e=>setOrderForm({...orderForm,gmail:e.target.value})} placeholder="seuemail@gmail.com"/></label>{(premiumSettings.order_fields||[]).map(field=><label key={field.id}>{field.label}<input required={!!field.required} type={field.type||"text"} value={orderForm.extra_fields[field.id]||""} onChange={e=>setOrderForm({...orderForm,extra_fields:{...orderForm.extra_fields,[field.id]:e.target.value}})}/></label>)}<label>Forma de pagamento<select required value={orderForm.payment_method} onChange={e=>setOrderForm({...orderForm,payment_method:e.target.value})}>{premiumSettings.pix_enabled!==false&&<option value="pix">PIX</option>}{premiumSettings.card_enabled&&<option value="card">Cartão</option>}{premiumSettings.other_enabled&&<option value="other">Outro</option>}</select></label><button className="button-primary full" type="submit">Registrar pedido (cobrança única) <ArrowRight size={16}/></button></form>{orderSubmitted&&<div className="premium-payment-info">{orderForm.payment_method==="pix"&&premiumSettings.pix_key&&<p><b>PIX:</b> {premiumSettings.pix_key}{premiumSettings.pix_name?` · ${premiumSettings.pix_name}`:""}</p>}{orderForm.payment_method==="card"&&premiumSettings.card_url&&<a className="button-outline full" href={premiumSettings.card_url} target="_blank" rel="noreferrer"><CreditCard size={15}/> Abrir pagamento com cartão</a>}{orderForm.payment_method==="other"&&<p>{premiumSettings.other_instructions}</p>}</div></section>}</>}</main>}
+    {route.page === "premium" ? (
+      <main className="inner-page premium-page">
+        {!premiumSettings.enabled ? (
+          <div className="empty-state">
+            <LockKeyhole size={38}/>
+            <h2>Área Premium fechada</h2>
+            <p>Esta área está temporariamente indisponível.</p>
+            <button className="button-primary" onClick={()=>navigate("home")}>Voltar ao início</button>
+          </div>
+        ) : (
+          <>
+            <div className="premium-page-heading">
+              <span className="section-kicker">SATELLIT MC · LOJA</span>
+              <h1>Área <span>Premium</span></h1>
+              <p>Escolha um benefício e envie seu pedido. Cada compra é cobrada uma única vez, sem renovação automática.</p>
+            </div>
+            <div className="premium-public-grid">
+              {premiumProducts.filter(p=>p.active).map(p=>(
+                <article className="premium-product-card" key={p.id}>
+                  <Crown size={25}/>
+                  <h2>{p.name}</h2>
+                  <p>{p.description}</p>
+                  <strong>R$ {(p.price_cents/100).toFixed(2).replace(".",",")}</strong>
+                  <small>{p.duration||"Duração a combinar"}</small>
+                  <button className="button-primary full" onClick={()=>{
+                    setSelectedPremium(p.id);
+                    setOrderSubmitted(false);
+                    setOrderForm({bank_account_name:"",gmail:"",extra_fields:{},payment_method:premiumSettings.pix_enabled!==false?"pix":premiumSettings.card_enabled?"card":"other"});
+                  }}>Solicitar compra</button>
+                </article>
+              ))}
+            </div>
+            {selectedPremium ? (
+              <section className="admin-panel premium-order-form">
+                <div className="panel-heading">
+                  <h2>Dados para o pedido</h2>
+                  <button className="text-link" onClick={()=>setSelectedPremium(null)}>Cancelar</button>
+                </div>
+                <form className="admin-form" onSubmit={submitPremiumOrder}>
+                  <label>Nome da conta do banco<input required maxLength="120" value={orderForm.bank_account_name} onChange={e=>setOrderForm({...orderForm,bank_account_name:e.target.value})} placeholder="Nome que aparece na conta"/></label>
+                  <label>Gmail<input required type="email" pattern=".+@gmail\.com" title="Use um endereço @gmail.com" maxLength="254" value={orderForm.gmail} onChange={e=>setOrderForm({...orderForm,gmail:e.target.value})} placeholder="seuemail@gmail.com"/></label>
+                  {(premiumSettings.order_fields||[]).map(field=>(
+                    <label key={field.id}>{field.label}<input required={!!field.required} type={field.type||"text"} value={orderForm.extra_fields[field.id]||""} onChange={e=>setOrderForm({...orderForm,extra_fields:{...orderForm.extra_fields,[field.id]:e.target.value}})}/></label>
+                  ))}
+                  <label>Forma de pagamento
+                    <select required value={orderForm.payment_method} onChange={e=>setOrderForm({...orderForm,payment_method:e.target.value})}>
+                      {premiumSettings.pix_enabled!==false&&<option value="pix">PIX</option>}
+                      {premiumSettings.card_enabled&&<option value="card">Cartão</option>}
+                      {premiumSettings.other_enabled&&<option value="other">Outro</option>}
+                    </select>
+                  </label>
+                  <button className="button-primary full" type="submit">Registrar pedido (cobrança única) <ArrowRight size={16}/></button>
+                </form>
+                {orderSubmitted ? (
+                  <div className="premium-payment-info">
+                    {orderForm.payment_method==="pix"&&premiumSettings.pix_key&&<p><b>PIX:</b> {premiumSettings.pix_key}{premiumSettings.pix_name?(" · "+premiumSettings.pix_name):""}</p>}
+                    {orderForm.payment_method==="card"&&premiumSettings.card_url&&<a className="button-outline full" href={premiumSettings.card_url} target="_blank" rel="noreferrer"><CreditCard size={15}/> Abrir pagamento com cartão</a>}
+                    {orderForm.payment_method==="other"&&<p>{premiumSettings.other_instructions}</p>}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+          </>
+        )}
+      </main>
+    ) : null}
     {route.page==="server"&&<main className="inner-page"><button className="back-link" onClick={()=>navigate("home")}><ArrowLeft size={16}/> Voltar aos servidores</button>
       {!current?<div className="empty-state"><h2>Servidor não encontrado</h2><button className="button-outline" onClick={()=>navigate("home")}>Voltar ao início</button></div>:<>
         <div className="detail-banner">{current.banner_url?<BannerMedia url={current.banner_url} alt={`Banner ${current.name}`}/>:<div className="detail-banner-fallback"><NetworkPlanet/></div>}<span className={`partner-badge ${current.partner_type}`}>{labelType[current.partner_type]||"Parceiro"}</span></div>
