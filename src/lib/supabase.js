@@ -28,7 +28,7 @@ export async function uploadServerImage(file, folder = "servers") {
   const safeName = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]/g, "-");
   const path = `${folder}/${crypto.randomUUID()}-${safeName}`;
   const { error } = await supabase.storage.from("server-media").upload(path, file, {
-    cacheControl: "3600", upsert: false, contentType: file.type
+    cacheControl: "3600", upsert: false, contentType: file.type || (file.name.toLowerCase().endsWith(".mp4") ? "video/mp4" : undefined)
   });
   if (error) throw error;
   const { data } = supabase.storage.from("server-media").getPublicUrl(path);
