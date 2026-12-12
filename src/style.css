@@ -32,3 +32,6 @@
 .premium-payment-info p{font-size:11px;color:#a9bdcf;line-height:1.7;overflow-wrap:anywhere}
 .premium-payment-info .button-outline{margin-top:10px}
 @media(max-width:700px){.premium-toggle-panel{align-items:flex-start;flex-direction:column}.premium-page-heading{padding-top:20px}}
+
+/* Premium order form */
+.order-fields-config{display:grid;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}.order-fields-config h3{font:600 14px "Space Grotesk";margin:0}.order-field-row{display:grid;grid-template-columns:1.5fr 1fr auto auto;align-items:center;gap:8px}.order-field-row>input,.order-field-row>select{min-width:0;width:100%;border:1px solid rgba(126,173,209,.2);background:#081323;border-radius:8px;padding:10px;color:#eaf5ff;font-size:11px}.order-field-row .check-line{font-size:10px!important}.premium-order-form{margin-top:28px}.premium-order-form .admin-form{max-width:650px;margin:auto}.premium-order-form .panel-heading{max-width:650px;margin:0 auto 20px}.premium-order-form .premium-payment-info{max-width:650px;margin:18px auto 0}@media(max-width:700px){.order-field-row{grid-template-columns:1fr 1fr}.order-field-row .check-line{grid-column:1}.order-field-row .icon-action{grid-column:2;justify-self:end}}
