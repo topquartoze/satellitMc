@@ -1,0 +1,204 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, CircleHelp,
+  Copy, ExternalLink, Globe2, LogOut, Menu, MessageCircle, Pencil, Plus, Rocket,
+  Shield, Sparkles, Trash2, UploadCloud, UserRound, X, Zap
+} from "lucide-react";
+import { supabase, SUPABASE_URL, adminSignIn, uploadServerImage } from "./lib/supabase";
+import "./style.css";
+
+const DISCORD = "https://discord.gg/2TkawxHFCN";
+const SERVER_IP = "satellitmc.minecraft.ceu.gg";
+const labelType = { associado: "Associado", patrocinador: "Patrocinador", pego: "Selecionado" };
+
+function Logo({ small = false }) {
+  return <span className={`brand-mark ${small ? "small" : ""}`} aria-label="Satellit MC">
+    <span className="brand-orbit orbit-a"/><span className="brand-orbit orbit-b"/>
+    <span className="brand-core"><Rocket size={small ? 17 : 21}/></span>
+  </span>;
+}
+function NetworkPlanet() {
+  const points = [[50,9],[72,15],[87,34],[82,64],[64,83],[35,86],[14,66],[10,38],[29,17],[48,48],[68,48],[34,61],[57,69]];
+  const edges = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[0,9],[9,10],[10,2],[9,11],[11,6],[9,12],[12,4],[8,11],[10,12]];
+  return <div className="planet-wrap">
+    <div className="planet-glow"/>
+    <svg className="planet-svg" viewBox="0 0 100 100" role="img" aria-label="Terra com pontos conectados">
+      <defs>
+        <radialGradient id="ocean" cx="35%" cy="28%"><stop offset="0" stopColor="#39bdf2"/><stop offset=".65" stopColor="#08649f"/><stop offset="1" stopColor="#04244e"/></radialGradient>
+        <clipPath id="earthClip"><circle cx="50" cy="50" r="43"/></clipPath>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#1b8fc9" strokeOpacity=".25" strokeWidth=".6" strokeDasharray="1 2"/>
+      <circle cx="50" cy="50" r="43" fill="url(#ocean)" stroke="#73d9ff" strokeWidth=".7"/>
+      <g clipPath="url(#earthClip)" fill="#66bb75" stroke="#b1e68a" strokeWidth=".55">
+        <path d="M13 29 20 20 31 19 37 24 44 23 47 29 42 35 35 36 31 44 24 47 20 41 14 39Z"/>
+        <path d="m42 47 8-5 7 2 4 7-3 8-4 5-2 12-5 7-4-8 2-9-5-8Z"/>
+        <path d="m65 23 8-5 10 4 5 8-6 5-7-4-7 1-6-4Z"/>
+        <path d="m73 48 9-3 7 6-2 9-7 4-5-6Z"/>
+        <path d="m17 58 5-3 3 5-4 4Z"/>
+      </g>
+      <g clipPath="url(#earthClip)" stroke="#9be8ff" strokeOpacity=".25" fill="none">
+        <ellipse cx="50" cy="50" rx="18" ry="43"/><ellipse cx="50" cy="50" rx="33" ry="43"/>
+        <path d="M8 50h84M13 34q37 13 74 0M13 66q37-13 74 0"/>
+      </g>
+      <g clipPath="url(#earthClip)" stroke="#75e4ff" strokeOpacity=".48" strokeWidth=".45">
+        {edges.map(([a,b],i)=><line key={i} x1={points[a][0]} y1={points[a][1]} x2={points[b][0]} y2={points[b][1]}/>)}
+      </g>
+      <g clipPath="url(#earthClip)">
+        {points.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3===0?1.15:.72} fill="#b9f4ff" className="node-pulse" style={{animationDelay:`${i*.17}s`}}/>)}
+      </g>
+    </svg>
+    <span className="orbit orbit-one"/><span className="orbit orbit-two"/>
+    <span className="planet-spark spark-one"/><span className="planet-spark spark-two"/><span className="planet-spark spark-three"/>
+  </div>;
+}
+function Header({ user, avatar, onLogin, onLogout, navigate }) {
+  return <header className="topbar">
+    <button className="brand" onClick={()=>navigate("home")}><Logo/><span>Satellit<span className="brand-mc">MC</span></span></button>
+    <nav className="top-links"><button onClick={()=>navigate("home")}>Início</button><button onClick={()=>navigate("request")}>Adicionar servidor</button><a href={DISCORD} target="_blank" rel="noreferrer">Discord <ArrowUpRight size={14}/></a></nav>
+    <div className="top-actions"><a className="discord-top" href={DISCORD} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Entrar no Discord</a>
+      <button className="avatar-button" title={user?"Perfil administrativo":"Entrar como administrador"} onClick={user?onLogout:onLogin}>
+        {user && avatar ? <img src={avatar} alt="Perfil"/> : <UserRound size={19}/>}
+      </button>
+      <button className="mobile-menu" onClick={()=>navigate("request")}><Menu/></button>
+    </div>
+  </header>;
+}
+function Footer({ navigate }) {
+  return <footer className="footer">
+    <div className="footer-top"><div className="footer-brand"><Logo small/><div><b>Satellit MC</b><span>Um universo de servidores</span></div></div>
+      <div className="footer-links"><button onClick={()=>navigate("request")}>Pedir adição</button><a href={DISCORD} target="_blank" rel="noreferrer">Suporte <ArrowUpRight size={13}/></a><a href={DISCORD} target="_blank" rel="noreferrer">Discord <ArrowUpRight size={13}/></a></div>
+    </div>
+    <div className="footer-bottom"><span>© {new Date().getFullYear()} Satellit MC. Todos os direitos reservados.</span><span>Idealizado e desenvolvido por <b>GameWesly</b></span></div>
+  </footer>;
+}
+function Modal({ children, onClose }) {
+  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="modal">
+    <button className="modal-close" onClick={onClose}><X size={18}/></button>{children}
+  </section></div>;
+}
+function ServerCard({ server, onOpen }) {
+  return <button className="server-card" onClick={()=>onOpen(server.id)}>
+    <div className="server-art">{server.banner_url ? <img src={server.banner_url} alt={`Banner de ${server.name}`}/> : <div className="card-art-fallback"><span className="art-orbit"/><Globe2 size={42}/></div>}
+      <span className={`partner-badge ${server.partner_type}`}>{labelType[server.partner_type] || "Parceiro"}</span>
+    </div>
+    <div className="server-card-content"><div className="server-card-head">{server.logo_url?<img className="server-logo" src={server.logo_url} alt=""/>:<span className="server-logo logo-placeholder"><Globe2/></span>}
+      <div className="server-card-title"><h3>{server.name}</h3><span>Servidor parceiro</span></div><ChevronRight className="card-arrow" size={18}/></div>
+      <p>{server.description || "Conheça este servidor da rede Satellit."}</p>
+      <div className="tag-list">{(server.tags||[]).slice(0,3).map(t=><span key={t}>{t}</span>)}</div>
+    </div>
+  </button>;
+}
+function App() {
+  const [route,setRoute] = useState({page:"home",id:null});
+  const [servers,setServers] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [intro,setIntro] = useState(!sessionStorage.getItem("satellit-intro"));
+  const [copied,setCopied] = useState(false);
+  const [user,setUser] = useState(null);
+  const [avatar,setAvatar] = useState("");
+  const [loginOpen,setLoginOpen] = useState(false);
+  const [loginBusy,setLoginBusy] = useState(false);
+  const [loginError,setLoginError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [adminView,setAdminView] = useState("servers");
+  const [editing,setEditing] = useState(null);
+  const [form,setForm] = useState({name:"",description:"",logo_url:"",banner_url:"",discord_url:"",website_url:"",partner_type:"associado",added_at:new Date().toISOString().slice(0,10),tags:"",active:true});
+  const [request,setRequest] = useState({server_name:"",discord_url:"",contact_email:"",message:""});
+  const current = useMemo(()=>servers.find(s=>s.id===route.id),[servers,route.id]);
+
+  const navigate = (page,id=null) => { setRoute({page,id}); window.scrollTo({top:0,behavior:"smooth"}); };
+  useEffect(()=>{
+    const hash=window.location.hash.slice(1);
+    if(hash.startsWith("/server/")) setRoute({page:"server",id:hash.split("/")[2]});
+    else if(hash==="/request") setRoute({page:"request"});
+    else if(hash==="/admin") setRoute({page:"admin"});
+    const onHash=()=>{const h=window.location.hash.slice(1);if(h.startsWith("/server/"))setRoute({page:"server",id:h.split("/")[2]});else if(h==="/request")setRoute({page:"request"});else if(h==="/admin")setRoute({page:"admin"});else setRoute({page:"home"});};
+    window.addEventListener("hashchange",onHash);return()=>window.removeEventListener("hashchange",onHash);
+  },[]);
+  useEffect(()=>{window.location.hash=route.page==="home"?"":route.page==="server"?`/server/${route.id}`:route.page==="request"?"/request":"/admin";},[route]);
+  async function loadServers(){
+    setLoading(true);
+    const {data,error}=await supabase.from("servers").select("*").eq("active",true).order("added_at",{ascending:false});
+    if(error)setNotice("Não foi possível carregar os servidores: "+error.message);
+    setServers(data||[]);setLoading(false);
+  }
+  useEffect(()=>{loadServers();supabase.auth.getUser().then(async({data})=>{if(data.user){setUser(data.user);const {data:row}=await supabase.from("site_admins").select("avatar_url").eq("user_id",data.user.id).maybeSingle();setAvatar(row?.avatar_url||"");}});},[]);
+  useEffect(()=>{if(intro){const t=setTimeout(()=>{setIntro(false);sessionStorage.setItem("satellit-intro","1");},2600);return()=>clearTimeout(t);}},[intro]);
+  useEffect(()=>{if(notice){const t=setTimeout(()=>setNotice(""),4500);return()=>clearTimeout(t);}},[notice]);
+
+  async function copyIp(){try{await navigator.clipboard.writeText(SERVER_IP);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setNotice("Não foi possível copiar automaticamente.");}}
+  async function doLogin(e){e.preventDefault();setLoginBusy(true);setLoginError("");try{const result=await adminSignIn(e.currentTarget.email.value,e.currentTarget.password.value);const {data}=await supabase.auth.getUser();setUser(data.user);setAvatar(result.avatar_url||"");setLoginOpen(false);navigate("admin");setNotice("Acesso administrativo liberado.");}catch(err){setLoginError(err.message||"Falha ao entrar.");}finally{setLoginBusy(false);}}
+  async function logout(){await supabase.auth.signOut();setUser(null);setAvatar("");navigate("home");setNotice("Sessão encerrada.");}
+  async function saveServer(e){e.preventDefault();const payload={...form,tags:form.tags.split(",").map(t=>t.trim()).filter(Boolean),updated_at:new Date().toISOString()};delete payload.id;
+    const query=editing?supabase.from("servers").update(payload).eq("id",editing.id):supabase.from("servers").insert(payload);
+    const {error}=await query;if(error){setNotice("Erro ao salvar: "+error.message);return;}setEditing(null);setForm({name:"",description:"",logo_url:"",banner_url:"",discord_url:"",website_url:"",partner_type:"associado",added_at:new Date().toISOString().slice(0,10),tags:"",active:true});await loadServers();setNotice("Servidor salvo com sucesso.");}
+  function startEdit(s){setEditing(s);setForm({...s,tags:(s.tags||[]).join(", ")});window.scrollTo({top:0,behavior:"smooth"});}
+  async function removeServer(id){if(!confirm("Deseja realmente remover este servidor da lista?"))return;const {error}=await supabase.from("servers").delete().eq("id",id);if(error)setNotice("Erro ao remover: "+error.message);else{await loadServers();setNotice("Servidor removido.");}}
+  async function sendRequest(e){e.preventDefault();const {error}=await supabase.from("server_requests").insert(request);if(error){setNotice("Não foi possível enviar: "+error.message);return;}setRequest({server_name:"",discord_url:"",contact_email:"",message:""});setNotice("Solicitação enviada! Nossa equipe entrará em contato.");}
+  async function uploadFile(e,key){const file=e.target.files?.[0];if(!file)return;try{const url=await uploadServerImage(file);setForm(f=>({...f,[key]:url}));setNotice("Imagem enviada. GIFs animados são aceitos.");}catch(err){setNotice("Falha no envio da imagem: "+err.message);}}
+
+  return <div className="app-shell">
+    {intro&&<div className="intro-screen"><div className="intro-stars"/><div className="intro-satellite"><Logo/><span>SATELLIT</span></div><p>Conectando universos...</p></div>}
+    <Header user={user} avatar={avatar} onLogin={()=>setLoginOpen(true)} onLogout={logout} navigate={navigate}/>
+    {route.page==="home"&&<main>
+      <section className="hero">
+        <div className="hero-stars"/><div className="hero-copy"><div className="eyebrow"><span className="live-dot"/> UMA REDE. VÁRIOS UNIVERSOS.</div>
+          <h1>Um universo de<br/><span>servidores conectados.</span></h1>
+          <p>Descubra comunidades, encontre novas aventuras e conecte-se a servidores que fazem parte do universo Satellit.</p>
+          <div className="hero-actions"><button className="button-primary" onClick={copyIp}>{copied?<Check size={17}/>:<Copy size={17}/>} {copied?"IP copiado!":"Copiar IP do servidor"}</button><button className="button-ghost" onClick={()=>document.getElementById("partners")?.scrollIntoView({behavior:"smooth"})}>Explorar parceiros <ArrowDown size={16}/></button></div>
+          <div className="ip-line"><span className="ip-indicator"/> {SERVER_IP} <span>JAVA + BEDROCK</span></div>
+        </div>
+        <NetworkPlanet/>
+        <div className="hero-bottom"><span>DESCUBRA NOVOS MUNDOS</span><span>SCROLL PARA EXPLORAR <ArrowDown size={13}/></span></div>
+      </section>
+      <section className="intro-strip"><div className="strip-icon"><Globe2/></div><div><span className="section-kicker">SOBRE A REDE</span><h2>Um ponto de encontro para comunidades.</h2></div><p>O Satellit conecta servidores e jogadores em um só lugar. Explore projetos, conheça novas comunidades e encontre seu próximo destino.</p></section>
+      <section className="partners-section" id="partners"><div className="section-heading"><div><span className="section-kicker">EXPLORE O UNIVERSO</span><h2>Servidores parceiros<span className="cyan-dot">.</span></h2><p>Comunidades que fazem parte da nossa rede.</p></div><button className="text-link" onClick={()=>navigate("request")}>Como participar <ArrowUpRight size={15}/></button></div>
+        {loading?<div className="empty-state"><div className="loader"/><p>Carregando servidores...</p></div>:servers.length===0?<div className="empty-state"><div className="empty-orbit"><Globe2/></div><h3>Novos mundos em órbita</h3><p>Os servidores parceiros aparecerão aqui em breve.</p><button className="button-outline" onClick={()=>navigate("request")}>Como adicionar meu servidor <ArrowRight size={15}/></button></div>:
+          <div className="server-grid">{servers.map(s=><ServerCard key={s.id} server={s} onOpen={id=>navigate("server",id)}/>)}</div>}
+      </section>
+      <section className="join-banner"><div className="join-glow"/><div><span className="section-kicker">FAÇA PARTE DA REDE</span><h2>Seu servidor pode estar<br/>entre os próximos.</h2><p>Conheça os critérios para entrar na lista de parceiros Satellit.</p></div><button className="button-primary" onClick={()=>navigate("request")}>Pedir adição <ArrowUpRight size={16}/></button></section>
+    </main>}
+    {route.page==="server"&&<main className="inner-page"><button className="back-link" onClick={()=>navigate("home")}><ArrowLeft size={16}/> Voltar aos servidores</button>
+      {!current?<div className="empty-state"><h2>Servidor não encontrado</h2><button className="button-outline" onClick={()=>navigate("home")}>Voltar ao início</button></div>:<>
+        <div className="detail-banner">{current.banner_url?<img src={current.banner_url} alt={`Banner ${current.name}`}/>:<div className="detail-banner-fallback"><NetworkPlanet/></div>}<span className={`partner-badge ${current.partner_type}`}>{labelType[current.partner_type]||"Parceiro"}</span></div>
+        <div className="detail-heading">{current.logo_url?<img src={current.logo_url} alt=""/>:<span className="detail-logo"><Globe2/></span>}<div><span className="section-kicker">SERVIDOR DA REDE SATELLIT</span><h1>{current.name}</h1><p>Na lista desde {new Date(current.added_at+"T12:00:00").toLocaleDateString("pt-BR")}</p></div></div>
+        <div className="detail-grid"><article className="detail-description"><span className="section-kicker">SOBRE O SERVIDOR</span><h2>Conheça este universo.</h2><p>{current.description||"Este servidor faz parte da rede Satellit. Entre no Discord para conhecer a comunidade e descobrir mais."}</p><div className="tag-list">{(current.tags||[]).map(t=><span key={t}>{t}</span>)}</div></article>
+          <aside className="detail-info"><div className="info-row"><span>Categoria</span><b>{labelType[current.partner_type]||"Parceiro"}</b></div><div className="info-row"><span>Adicionado em</span><b>{new Date(current.added_at+"T12:00:00").toLocaleDateString("pt-BR")}</b></div><a className="button-primary full" href={current.discord_url} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Entrar no Discord</a>
+            {current.website_url?<a className="button-outline full" href={current.website_url} target="_blank" rel="noreferrer">Visitar site oficial <ExternalLink size={15}/></a>:<p className="no-website">Este servidor não possui um site próprio.</p>}
+          </aside></div>
+      </>}
+    </main>}
+    {route.page==="request"&&<main className="inner-page request-page"><div className="request-icon"><Rocket/></div><span className="section-kicker">ENTRE PARA A REDE</span><h1>Quer adicionar seu servidor?</h1><p className="request-lead">A adição de servidores neste site acontece de duas maneiras: caso seu servidor seja um dos mais procurados ou seja um dos nossos parceiros associados, patrocinadores ou tenha adquirido uma posição.</p><div className="request-callout"><Sparkles/><div><b>Deseja mais detalhes?</b><span>Entre em contato conosco pelo Discord para conversar sobre as possibilidades.</span></div></div>
+      <a className="button-primary" href={DISCORD} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Falar com a equipe no Discord <ArrowUpRight size={16}/></a>
+      <div className="request-divider"><span>OU ENVIE UMA SOLICITAÇÃO</span></div>
+      <form className="request-form" onSubmit={sendRequest}><label>Nome do servidor<input required value={request.server_name} onChange={e=>setRequest({...request,server_name:e.target.value})} placeholder="Nome da sua comunidade"/></label><label>Discord do servidor<input value={request.discord_url} onChange={e=>setRequest({...request,discord_url:e.target.value})} placeholder="https://discord.gg/..."/></label><label>E-mail para contato<input type="email" value={request.contact_email} onChange={e=>setRequest({...request,contact_email:e.target.value})} placeholder="voce@email.com"/></label><label>Conte um pouco sobre o servidor<textarea value={request.message} onChange={e=>setRequest({...request,message:e.target.value})} placeholder="Versão, modalidade, diferenciais..." rows="4"/></label><button className="button-primary" type="submit">Enviar solicitação <ArrowRight size={16}/></button></form>
+    </main>}
+    {route.page==="admin"&&<main className="inner-page admin-page">{!user?<div className="empty-state"><Shield size={38}/><h2>Área administrativa</h2><p>Entre pela opção de perfil no topo da página.</p><button className="button-primary" onClick={()=>setLoginOpen(true)}>Entrar</button></div>:<>
+      <div className="admin-heading"><div><span className="section-kicker">PAINEL PRIVADO</span><h1>Gerenciar servidores</h1><p>Adicione, edite e organize os parceiros da rede.</p></div><button className="button-outline" onClick={logout}><LogOut size={16}/> Sair</button></div>
+      <div className="admin-tabs"><button className={adminView==="servers"?"active":""} onClick={()=>setAdminView("servers")}>Servidores</button><button className={adminView==="requests"?"active":""} onClick={()=>setAdminView("requests")}>Solicitações</button></div>
+      {adminView==="servers"&&<div className="admin-layout"><section className="admin-panel"><div className="panel-heading"><h2>{editing?"Editar servidor":"Adicionar servidor"}</h2>{editing&&<button className="text-link" onClick={()=>{setEditing(null);setForm({name:"",description:"",logo_url:"",banner_url:"",discord_url:"",website_url:"",partner_type:"associado",added_at:new Date().toISOString().slice(0,10),tags:"",active:true});}}>Cancelar</button>}</div>
+        <form className="admin-form" onSubmit={saveServer}><label>Nome<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Descrição<textarea rows="4" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
+          <div className="two-fields"><label>Categoria<select value={form.partner_type} onChange={e=>setForm({...form,partner_type:e.target.value})}><option value="associado">Associado</option><option value="patrocinador">Patrocinador</option><option value="pego">Selecionado</option></select></label><label>Data de entrada<input type="date" value={form.added_at} onChange={e=>setForm({...form,added_at:e.target.value})}/></label></div>
+          <label>Discord (link)<input required type="url" value={form.discord_url} onChange={e=>setForm({...form,discord_url:e.target.value})} placeholder="https://discord.gg/..."/></label><label>Site próprio (opcional)<input type="url" value={form.website_url||""} onChange={e=>setForm({...form,website_url:e.target.value})} placeholder="https://..."/></label>
+          <label>URL da logo<input value={form.logo_url||""} onChange={e=>setForm({...form,logo_url:e.target.value})} placeholder="URL da imagem ou envie abaixo"/></label><label className="upload-field"><span><UploadCloud size={15}/> Enviar logo (PNG, JPG, WEBP)</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onChange={e=>uploadFile(e,"logo_url")}/></label>
+          <label>URL do banner<input value={form.banner_url||""} onChange={e=>setForm({...form,banner_url:e.target.value})} placeholder="URL do banner ou envie abaixo"/></label><label className="upload-field"><span><UploadCloud size={15}/> Enviar banner (GIF animado aceito)</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onChange={e=>uploadFile(e,"banner_url")}/></label>
+          <label>Tags (separadas por vírgula)<input value={form.tags} onChange={e=>setForm({...form,tags:e.target.value})} placeholder="Survival, RPG, PvP"/></label><label className="check-line"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/> Visível na página pública</label>
+          <button className="button-primary full" type="submit">{editing?"Salvar alterações":"Adicionar à lista"} <Check size={16}/></button>
+        </form></section>
+        <section className="admin-panel"><div className="panel-heading"><h2>Na lista ({servers.length})</h2><button className="icon-action" onClick={loadServers}><Zap size={16}/></button></div>
+          <div className="admin-server-list">{servers.map(s=><div className="admin-server" key={s.id}><div className="admin-server-main">{s.logo_url?<img src={s.logo_url} alt=""/>:<span><Globe2/></span>}<div><b>{s.name}</b><small>{labelType[s.partner_type]}</small></div></div><div className="admin-actions"><button title="Editar" onClick={()=>startEdit(s)}><Pencil size={15}/></button><button title="Remover" onClick={()=>removeServer(s.id)}><Trash2 size={15}/></button></div></div>)}</div>
+        </section></div>}
+      {adminView==="requests"&&<RequestsPanel/>}
+    </>}</main>}
+    <Footer navigate={navigate}/>
+    {loginOpen&&<Modal onClose={()=>setLoginOpen(false)}><div className="login-icon"><Shield/></div><span className="section-kicker">ACESSO RESTRITO</span><h2>Área administrativa</h2><p>Entre com seu e-mail e senha de administrador.</p><form className="login-form" onSubmit={doLogin}><label>E-mail<input name="email" type="email" required placeholder="seu@email.com" autoComplete="username"/></label><label>Senha<input name="password" type="password" required placeholder="Sua senha" autoComplete="current-password"/></label>{loginError&&<div className="form-error">{loginError}</div>}<button className="button-primary full" disabled={loginBusy}>{loginBusy?"Verificando...":"Entrar"} <ArrowRight size={16}/></button></form><small className="login-note">Acesso disponível somente para contas autorizadas.</small></Modal>}
+    {notice&&<div className="toast"><Check size={16}/>{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></div>}
+  </div>;
+}
+function RequestsPanel(){
+  const [items,setItems]=useState([]);const [busy,setBusy]=useState(true);
+  useEffect(()=>{supabase.from("server_requests").select("*").order("created_at",{ascending:false}).then(({data})=>{setItems(data||[]);setBusy(false);});},[]);
+  return <div className="requests-list">{busy?<p>Carregando...</p>:items.length===0?<p>Nenhuma solicitação recebida.</p>:items.map(r=><article key={r.id}><div><b>{r.server_name}</b><small>{new Date(r.created_at).toLocaleString("pt-BR")}</small></div>{r.discord_url&&<a href={r.discord_url} target="_blank" rel="noreferrer">Discord <ExternalLink size={13}/></a>}{r.contact_email&&<a href={`mailto:${r.contact_email}`}>{r.contact_email}</a>}{r.message&&<p>{r.message}</p>}</article>)}</div>;
+}
+createRoot(document.getElementById("root")).render(<App/>);
