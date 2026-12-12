@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, CircleHelp,
-  Copy, ExternalLink, Globe2, LogOut, Menu, MessageCircle, Pencil, Plus, Rocket,
-  Shield, Sparkles, Trash2, UploadCloud, UserRound, X, Zap
+  Copy, CreditCard, Crown, ExternalLink, Globe2, LogOut, Menu, MessageCircle, Pencil, Plus, Rocket,
+  Shield, Sparkles, Trash2, UploadCloud, UserRound, Wallet, LockKeyhole, X, Zap
 } from "lucide-react";
 import { supabase, SUPABASE_URL, adminSignIn, uploadServerImage } from "./lib/supabase";
 import "./style.css";
@@ -51,10 +51,10 @@ function NetworkPlanet() {
     <span className="planet-spark spark-one"/><span className="planet-spark spark-two"/><span className="planet-spark spark-three"/>
   </div>;
 }
-function Header({ user, avatar, onLogin, onLogout, navigate }) {
+function Header({ user, isAdmin, premiumEnabled, avatar, onLogin, onLogout, navigate }) {
   return <header className="topbar">
     <button className="brand" onClick={()=>navigate("home")}><Logo/><span>Satellit<span className="brand-mc">MC</span></span></button>
-    <nav className="top-links"><button onClick={()=>navigate("home")}>Início</button><button onClick={()=>navigate("request")}>Adicionar servidor</button><a href={DISCORD} target="_blank" rel="noreferrer">Discord <ArrowUpRight size={14}/></a></nav>
+    <nav className="top-links"><button onClick={()=>navigate("home")}>Início</button><button onClick={()=>navigate("request")}>Adicionar servidor</button>{isAdmin&&premiumEnabled&&<button className="premium-nav" onClick={()=>window.open("#/premium","_blank","noopener,noreferrer")}><Crown size={14}/> Premium</button>}<a href={DISCORD} target="_blank" rel="noreferrer">Discord <ArrowUpRight size={14}/></a></nav>
     <div className="top-actions"><a className="discord-top" href={DISCORD} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Entrar no Discord</a>
       <button className="avatar-button" title={user?"Perfil administrativo":"Entrar como administrador"} onClick={user?onLogout:onLogin}>
         {user && avatar ? <img src={avatar} alt="Perfil"/> : <UserRound size={19}/>}
@@ -98,6 +98,11 @@ function App() {
   const [copied,setCopied] = useState(false);
   const [user,setUser] = useState(null);
   const [avatar,setAvatar] = useState("");
+  const [isAdmin,setIsAdmin] = useState(false);
+  const [premiumSettings,setPremiumSettings] = useState({enabled:false,pix_key:"",pix_name:"",card_url:"",other_instructions:""});
+  const [premiumProducts,setPremiumProducts] = useState([]);
+  const [premiumForm,setPremiumForm] = useState({name:"",description:"",price:"",duration:""});
+  const [editingPremium,setEditingPremium] = useState(null);
   const [loginOpen,setLoginOpen] = useState(false);
   const [loginBusy,setLoginBusy] = useState(false);
   const [loginError,setLoginError] = useState("");
@@ -113,24 +118,24 @@ function App() {
     const hash=window.location.hash.slice(1);
     if(hash.startsWith("/server/")) setRoute({page:"server",id:hash.split("/")[2]});
     else if(hash==="/request") setRoute({page:"request"});
-    else if(hash==="/admin") setRoute({page:"admin"});
-    const onHash=()=>{const h=window.location.hash.slice(1);if(h.startsWith("/server/"))setRoute({page:"server",id:h.split("/")[2]});else if(h==="/request")setRoute({page:"request"});else if(h==="/admin")setRoute({page:"admin"});else setRoute({page:"home"});};
+    else if(hash==="/admin") setRoute({page:"admin"});\n    else if(hash==="/premium") setRoute({page:"premium"});
+    const onHash=()=>{const h=window.location.hash.slice(1);if(h.startsWith("/server/"))setRoute({page:"server",id:h.split("/")[2]});else if(h==="/request")setRoute({page:"request"});else if(h==="/admin")setRoute({page:"admin"});else if(h==="/premium")setRoute({page:"premium"});else setRoute({page:"home"});};
     window.addEventListener("hashchange",onHash);return()=>window.removeEventListener("hashchange",onHash);
   },[]);
-  useEffect(()=>{window.location.hash=route.page==="home"?"":route.page==="server"?`/server/${route.id}`:route.page==="request"?"/request":"/admin";},[route]);
+  useEffect(()=>{window.location.hash=route.page==="home"?"":route.page==="server"?`/server/${route.id}`:route.page==="request"?"/request":route.page==="premium"?"/premium":"/admin";},[route]);
   async function loadServers(){
     setLoading(true);
     const {data,error}=await supabase.from("servers").select("*").eq("active",true).order("added_at",{ascending:false});
     if(error)setNotice("Não foi possível carregar os servidores: "+error.message);
     setServers(data||[]);setLoading(false);
   }
-  useEffect(()=>{loadServers();supabase.auth.getUser().then(async({data})=>{if(data.user){setUser(data.user);const {data:row}=await supabase.from("site_admins").select("avatar_url").eq("user_id",data.user.id).maybeSingle();setAvatar(row?.avatar_url||"");}});},[]);
+  useEffect(()=>{loadServers();supabase.auth.getUser().then(async({data})=>{if(data.user){setUser(data.user);const {data:row}=await supabase.from("site_admins").select("avatar_url").eq("user_id",data.user.id).maybeSingle();setIsAdmin(!!row);setAvatar(row?.avatar_url||"");if(row)loadPremium();}});},[]);
   useEffect(()=>{if(intro){const t=setTimeout(()=>{setIntro(false);sessionStorage.setItem("satellit-intro","1");},2600);return()=>clearTimeout(t);}},[intro]);
   useEffect(()=>{if(notice){const t=setTimeout(()=>setNotice(""),4500);return()=>clearTimeout(t);}},[notice]);
 
-  async function copyIp(){try{await navigator.clipboard.writeText(SERVER_IP);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setNotice("Não foi possível copiar automaticamente.");}}
-  async function doLogin(e){e.preventDefault();setLoginBusy(true);setLoginError("");try{const result=await adminSignIn(e.currentTarget.email.value,e.currentTarget.password.value);const {data}=await supabase.auth.getUser();setUser(data.user);setAvatar(result.avatar_url||"");setLoginOpen(false);navigate("admin");setNotice("Acesso administrativo liberado.");}catch(err){setLoginError(err.message||"Falha ao entrar.");}finally{setLoginBusy(false);}}
-  async function logout(){await supabase.auth.signOut();setUser(null);setAvatar("");navigate("home");setNotice("Sessão encerrada.");}
+  async function loadPremium(){const [{data:settings},{data:products}]=await Promise.all([supabase.from("premium_settings").select("*").eq("id",true).maybeSingle(),supabase.from("premium_products").select("*").order("created_at",{ascending:false})]);if(settings)setPremiumSettings(settings);setPremiumProducts(products||[]);}\n  async function savePremiumSettings(e){e.preventDefault();const {error}=await supabase.from("premium_settings").update({...premiumSettings,updated_at:new Date().toISOString()}).eq("id",true);if(error){setNotice("Erro ao salvar configurações: "+error.message);return;}setNotice("Configurações Premium salvas.");await loadPremium();}\n  async function savePremiumProduct(e){e.preventDefault();const payload={name:premiumForm.name.trim(),description:premiumForm.description,price_cents:Math.round(Number(String(premiumForm.price).replace(",","."))*100),duration:premiumForm.duration,updated_at:new Date().toISOString()};const q=editingPremium?supabase.from("premium_products").update(payload).eq("id",editingPremium):supabase.from("premium_products").insert(payload);const {error}=await q;if(error){setNotice("Erro ao salvar VIP: "+error.message);return;}setPremiumForm({name:"",description:"",price:"",duration:""});setEditingPremium(null);await loadPremium();setNotice("VIP salvo.");}\n  async function deletePremiumProduct(id){if(!confirm("Remover este VIP?"))return;const {error}=await supabase.from("premium_products").delete().eq("id",id);if(error)setNotice("Erro ao remover VIP: "+error.message);else{await loadPremium();setNotice("VIP removido.");}}\n  async function copyIp(){try{await navigator.clipboard.writeText(SERVER_IP);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setNotice("Não foi possível copiar automaticamente.");}}
+  async function doLogin(e){e.preventDefault();setLoginBusy(true);setLoginError("");try{const result=await adminSignIn(e.currentTarget.email.value,e.currentTarget.password.value);const {data}=await supabase.auth.getUser();setUser(data.user);setIsAdmin(true);setAvatar(result.avatar_url||"");setLoginOpen(false);await loadPremium();navigate("admin");setNotice("Acesso administrativo liberado.");}catch(err){setLoginError(err.message||"Falha ao entrar.");}finally{setLoginBusy(false);}}
+  async function logout(){await supabase.auth.signOut();setUser(null);setIsAdmin(false);setAvatar("");navigate("home");setNotice("Sessão encerrada.");}
   async function saveServer(e){e.preventDefault();const payload={...form,tags:form.tags.split(",").map(t=>t.trim()).filter(Boolean),updated_at:new Date().toISOString()};delete payload.id;
     const query=editing?supabase.from("servers").update(payload).eq("id",editing.id):supabase.from("servers").insert(payload);
     const {error}=await query;if(error){setNotice("Erro ao salvar: "+error.message);return;}setEditing(null);setForm({name:"",description:"",logo_url:"",banner_url:"",discord_url:"",website_url:"",partner_type:"associado",added_at:new Date().toISOString().slice(0,10),tags:"",active:true});await loadServers();setNotice("Servidor salvo com sucesso.");}
@@ -141,7 +146,7 @@ function App() {
 
   return <div className="app-shell">
     {intro&&<div className="intro-screen"><div className="intro-stars"/><div className="intro-satellite"><Logo/></div><p>Conectando universos...</p></div>}
-    <Header user={user} avatar={avatar} onLogin={()=>setLoginOpen(true)} onLogout={logout} navigate={navigate}/>
+    <Header user={user} isAdmin={isAdmin} premiumEnabled={premiumSettings.enabled} avatar={avatar} onLogin={()=>setLoginOpen(true)} onLogout={logout} navigate={navigate}/>
     {route.page==="home"&&<main>
       <section className="hero">
         <div className="hero-stars"/><div className="hero-copy"><div className="eyebrow"><span className="live-dot"/> UMA REDE. VÁRIOS UNIVERSOS.</div>
@@ -160,7 +165,7 @@ function App() {
       </section>
       <section className="join-banner"><div className="join-glow"/><div><span className="section-kicker">FAÇA PARTE DA REDE</span><h2>Seu servidor pode estar<br/>entre os próximos.</h2><p>Conheça os critérios para entrar na lista de parceiros Satellit.</p></div><button className="button-primary" onClick={()=>navigate("request")}>Pedir adição <ArrowUpRight size={16}/></button></section>
     </main>}
-    {route.page==="server"&&<main className="inner-page"><button className="back-link" onClick={()=>navigate("home")}><ArrowLeft size={16}/> Voltar aos servidores</button>
+    {route.page==="premium"&&<main className="inner-page premium-page">{!isAdmin?<div className="empty-state"><LockKeyhole size={38}/><h2>Acesso restrito</h2><p>A área Premium está disponível somente para administradores neste momento.</p><button className="button-primary" onClick={()=>navigate("home")}>Voltar ao início</button></div>:!premiumSettings.enabled?<div className="empty-state"><LockKeyhole size={38}/><h2>Área Premium fechada</h2><p>Ative a área pelo painel administrativo para abrir esta página.</p><button className="button-outline" onClick={()=>navigate("admin")}>Voltar ao painel</button></div>:<><div className="premium-page-heading"><span className="section-kicker">SATELLIT MC · LOJA</span><h1>Área <span>Premium</span></h1><p>Benefícios especiais para apoiar a rede Satellit.</p></div><div className="premium-public-grid">{premiumProducts.filter(p=>p.active).map(p=><article className="premium-product-card" key={p.id}><Crown size={25}/><h2>{p.name}</h2><p>{p.description}</p><strong>R$ {(p.price_cents/100).toFixed(2).replace(".",",")}</strong><small>{p.duration||"Duração a combinar"}</small><div className="premium-payment-info">{premiumSettings.pix_key&&<p><b>PIX:</b> {premiumSettings.pix_key}{premiumSettings.pix_name?` · ${premiumSettings.pix_name}`:""}</p>}{premiumSettings.card_url&&<a className="button-outline full" href={premiumSettings.card_url} target="_blank" rel="noreferrer"><CreditCard size={15}/> Pagar com cartão</a>}{premiumSettings.other_instructions&&<p>{premiumSettings.other_instructions}</p>}</div></article>)}</div></>}</main>}\n    {route.page==="server"&&<main className="inner-page"><button className="back-link" onClick={()=>navigate("home")}><ArrowLeft size={16}/> Voltar aos servidores</button>
       {!current?<div className="empty-state"><h2>Servidor não encontrado</h2><button className="button-outline" onClick={()=>navigate("home")}>Voltar ao início</button></div>:<>
         <div className="detail-banner">{current.banner_url?<BannerMedia url={current.banner_url} alt={`Banner ${current.name}`}/>:<div className="detail-banner-fallback"><NetworkPlanet/></div>}<span className={`partner-badge ${current.partner_type}`}>{labelType[current.partner_type]||"Parceiro"}</span></div>
         <div className="detail-heading">{current.logo_url?<img src={current.logo_url} alt=""/>:<span className="detail-logo"><Globe2/></span>}<div><span className="section-kicker">SERVIDOR DA REDE SATELLIT</span><h1>{current.name}</h1><p>Na lista desde {new Date(current.added_at+"T12:00:00").toLocaleDateString("pt-BR")}</p></div></div>
@@ -175,9 +180,9 @@ function App() {
       <div className="request-divider"><span>OU ENVIE UMA SOLICITAÇÃO</span></div>
       <form className="request-form" onSubmit={sendRequest}><label>Nome do servidor<input required value={request.server_name} onChange={e=>setRequest({...request,server_name:e.target.value})} placeholder="Nome da sua comunidade"/></label><label>Discord do servidor<input value={request.discord_url} onChange={e=>setRequest({...request,discord_url:e.target.value})} placeholder="https://discord.gg/..."/></label><label>E-mail para contato<input type="email" value={request.contact_email} onChange={e=>setRequest({...request,contact_email:e.target.value})} placeholder="voce@email.com"/></label><label>Conte um pouco sobre o servidor<textarea value={request.message} onChange={e=>setRequest({...request,message:e.target.value})} placeholder="Versão, modalidade, diferenciais..." rows="4"/></label><button className="button-primary" type="submit">Enviar solicitação <ArrowRight size={16}/></button></form>
     </main>}
-    {route.page==="admin"&&<main className="inner-page admin-page">{!user?<div className="empty-state"><Shield size={38}/><h2>Área administrativa</h2><p>Entre pela opção de perfil no topo da página.</p><button className="button-primary" onClick={()=>setLoginOpen(true)}>Entrar</button></div>:<>
+    {route.page==="admin"&&<main className="inner-page admin-page">{!isAdmin?<div className="empty-state"><Shield size={38}/><h2>Área administrativa</h2><p>Entre pela opção de perfil no topo da página.</p><button className="button-primary" onClick={()=>setLoginOpen(true)}>Entrar</button></div>:<>
       <div className="admin-heading"><div><span className="section-kicker">PAINEL PRIVADO</span><h1>Gerenciar servidores</h1><p>Adicione, edite e organize os parceiros da rede.</p></div><button className="button-outline" onClick={logout}><LogOut size={16}/> Sair</button></div>
-      <div className="admin-tabs"><button className={adminView==="servers"?"active":""} onClick={()=>setAdminView("servers")}>Servidores</button><button className={adminView==="requests"?"active":""} onClick={()=>setAdminView("requests")}>Solicitações</button></div>
+      <div className="admin-tabs"><button className={adminView==="servers"?"active":""} onClick={()=>setAdminView("servers")}>Servidores</button><button className={adminView==="requests"?"active":""} onClick={()=>setAdminView("requests")}>Solicitações</button><button className={adminView==="premium"?"active":""} onClick={()=>{setAdminView("premium");loadPremium();}}>Premium</button></div>
       {adminView==="servers"&&<div className="admin-layout"><section className="admin-panel"><div className="panel-heading"><h2>{editing?"Editar servidor":"Adicionar servidor"}</h2>{editing&&<button className="text-link" onClick={()=>{setEditing(null);setForm({name:"",description:"",logo_url:"",banner_url:"",discord_url:"",website_url:"",partner_type:"associado",added_at:new Date().toISOString().slice(0,10),tags:"",active:true});}}>Cancelar</button>}</div>
         <form className="admin-form" onSubmit={saveServer}><label>Nome<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Descrição<textarea rows="4" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
           <div className="two-fields"><label>Categoria<select value={form.partner_type} onChange={e=>setForm({...form,partner_type:e.target.value})}><option value="associado">Associado</option><option value="patrocinador">Patrocinador</option><option value="pego">Pego</option></select></label><label>Data de entrada<input type="date" value={form.added_at} onChange={e=>setForm({...form,added_at:e.target.value})}/></label></div>
@@ -191,6 +196,24 @@ function App() {
           <div className="admin-server-list">{servers.map(s=><div className="admin-server" key={s.id}><div className="admin-server-main">{s.logo_url?<img src={s.logo_url} alt=""/>:<span><Globe2/></span>}<div><b>{s.name}</b><small>{labelType[s.partner_type]}</small></div></div><div className="admin-actions"><button title="Editar" onClick={()=>startEdit(s)}><Pencil size={15}/></button><button title="Remover" onClick={()=>removeServer(s.id)}><Trash2 size={15}/></button></div></div>)}</div>
         </section></div>}
       {adminView==="requests"&&<RequestsPanel/>}
+      {adminView==="premium"&&<div className="premium-admin">
+        <section className="admin-panel premium-toggle-panel"><div><span className="section-kicker">CONTROLE DA ÁREA</span><h2>Área Premium</h2><p>Enquanto estiver fechada, a página Premium não poderá ser aberta.</p></div><label className="premium-switch"><input type="checkbox" checked={!!premiumSettings.enabled} onChange={async e=>{const next={...premiumSettings,enabled:e.target.checked};setPremiumSettings(next);const {error}=await supabase.from("premium_settings").update({enabled:next.enabled,updated_at:new Date().toISOString()}).eq("id",true);if(error){setPremiumSettings(premiumSettings);setNotice("Não foi possível alterar o acesso: "+error.message);}else setNotice(next.enabled?"Área Premium aberta.":"Área Premium fechada.");}}/><span>{premiumSettings.enabled?"Aberta":"Fechada"}</span></label></section>
+        <div className="admin-layout"><section className="admin-panel"><div className="panel-heading"><h2>Formas de pagamento</h2><Wallet size={18}/></div><form className="admin-form" onSubmit={savePremiumSettings}>
+          <label>Chave PIX<input value={premiumSettings.pix_key||""} onChange={e=>setPremiumSettings({...premiumSettings,pix_key:e.target.value})} placeholder="Chave PIX para receber"/></label>
+          <label>Nome do titular do PIX<input value={premiumSettings.pix_name||""} onChange={e=>setPremiumSettings({...premiumSettings,pix_name:e.target.value})} placeholder="Nome que aparecerá para conferência"/></label>
+          <label>Link para pagamento com cartão<input type="url" value={premiumSettings.card_url||""} onChange={e=>setPremiumSettings({...premiumSettings,card_url:e.target.value})} placeholder="Link gerado no seu provedor de pagamento"/></label>
+          <label>Outras formas / instruções<textarea rows="4" value={premiumSettings.other_instructions||""} onChange={e=>setPremiumSettings({...premiumSettings,other_instructions:e.target.value})} placeholder="Ex.: instruções de transferência ou contato"/></label>
+          <button className="button-primary full" type="submit">Salvar pagamentos <Check size={16}/></button>
+        </form><p className="payment-warning">Use somente chaves públicas de recebimento e links de checkout. Nunca coloque senhas, tokens secretos ou dados de cartão aqui.</p></section>
+        <section className="admin-panel"><div className="panel-heading"><h2>{editingPremium?"Editar VIP":"Cadastrar VIP"}</h2></div><form className="admin-form" onSubmit={savePremiumProduct}>
+          <label>Nome do VIP<input required value={premiumForm.name} onChange={e=>setPremiumForm({...premiumForm,name:e.target.value})} placeholder="VIP Diamante"/></label>
+          <label>Descrição<textarea rows="3" value={premiumForm.description} onChange={e=>setPremiumForm({...premiumForm,description:e.target.value})} placeholder="Benefícios incluídos"/></label>
+          <div className="two-fields"><label>Preço (R$)<input required type="number" min="0" step="0.01" value={premiumForm.price} onChange={e=>setPremiumForm({...premiumForm,price:e.target.value})} placeholder="19,90"/></label><label>Duração<input value={premiumForm.duration} onChange={e=>setPremiumForm({...premiumForm,duration:e.target.value})} placeholder="30 dias"/></label></div>
+          <button className="button-primary full" type="submit">{editingPremium?"Salvar VIP":"Adicionar VIP"} <Plus size={16}/></button>
+          {editingPremium&&<button className="button-outline full" type="button" onClick={()=>{setEditingPremium(null);setPremiumForm({name:"",description:"",price:"",duration:""});}}>Cancelar edição</button>}
+        </form></section></div>
+        <section className="admin-panel premium-products-panel"><div className="panel-heading"><h2>VIPs cadastrados ({premiumProducts.length})</h2><button className="icon-action" onClick={loadPremium}><Zap size={16}/></button></div><div className="admin-server-list">{premiumProducts.map(p=><div className="admin-server" key={p.id}><div className="admin-server-main"><span><Crown/></span><div><b>{p.name}</b><small>R$ {(p.price_cents/100).toFixed(2).replace(".",",")} · {p.duration||"Sem duração definida"} · {p.active?"Ativo":"Inativo"}</small></div></div><div className="admin-actions"><button title="Editar" onClick={()=>{setEditingPremium(p.id);setPremiumForm({name:p.name,description:p.description||"",price:(p.price_cents/100).toFixed(2),duration:p.duration||""});}}><Pencil size={15}/></button><button title="Remover" onClick={()=>deletePremiumProduct(p.id)}><Trash2 size={15}/></button></div></div>)}</div></section>
+      </div>}
     </>}</main>}
     <Footer navigate={navigate}/>
     {loginOpen&&<Modal onClose={()=>setLoginOpen(false)}><div className="login-icon"><Shield/></div><span className="section-kicker">ACESSO RESTRITO</span><h2>Área administrativa</h2><p>Entre com seu e-mail e senha de administrador.</p><form className="login-form" onSubmit={doLogin}><label>E-mail<input name="email" type="email" required placeholder="seu@email.com" autoComplete="username"/></label><label>Senha<input name="password" type="password" required placeholder="Sua senha" autoComplete="current-password"/></label>{loginError&&<div className="form-error">{loginError}</div>}<button className="button-primary full" disabled={loginBusy}>{loginBusy?"Verificando...":"Entrar"} <ArrowRight size={16}/></button></form><small className="login-note">Acesso disponível somente para contas autorizadas.</small></Modal>}
