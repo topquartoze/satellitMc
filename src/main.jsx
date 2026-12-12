@@ -10,7 +10,7 @@ import "./style.css";
 
 const DISCORD = "https://discord.gg/2TkawxHFCN";
 const SERVER_IP = "satellitmc.minecraft.ceu.gg";
-const labelType = { associado: "Associado", patrocinador: "Patrocinador", pego: "Selecionado" };
+const labelType = { associado: "Associado", patrocinador: "Patrocinador", pego: "Pego" };
 
 function Logo({ small = false }) {
   return <span className={`brand-mark ${small ? "small" : ""}`} aria-label="Satellit MC">
@@ -179,7 +179,7 @@ function App() {
       <div className="admin-tabs"><button className={adminView==="servers"?"active":""} onClick={()=>setAdminView("servers")}>Servidores</button><button className={adminView==="requests"?"active":""} onClick={()=>setAdminView("requests")}>Solicitações</button></div>
       {adminView==="servers"&&<div className="admin-layout"><section className="admin-panel"><div className="panel-heading"><h2>{editing?"Editar servidor":"Adicionar servidor"}</h2>{editing&&<button className="text-link" onClick={()=>{setEditing(null);setForm({name:"",description:"",logo_url:"",banner_url:"",discord_url:"",website_url:"",partner_type:"associado",added_at:new Date().toISOString().slice(0,10),tags:"",active:true});}}>Cancelar</button>}</div>
         <form className="admin-form" onSubmit={saveServer}><label>Nome<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Descrição<textarea rows="4" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
-          <div className="two-fields"><label>Categoria<select value={form.partner_type} onChange={e=>setForm({...form,partner_type:e.target.value})}><option value="associado">Associado</option><option value="patrocinador">Patrocinador</option><option value="pego">Selecionado</option></select></label><label>Data de entrada<input type="date" value={form.added_at} onChange={e=>setForm({...form,added_at:e.target.value})}/></label></div>
+          <div className="two-fields"><label>Categoria<select value={form.partner_type} onChange={e=>setForm({...form,partner_type:e.target.value})}><option value="associado">Associado</option><option value="patrocinador">Patrocinador</option><option value="pego">Pego</option></select></label><label>Data de entrada<input type="date" value={form.added_at} onChange={e=>setForm({...form,added_at:e.target.value})}/></label></div>
           <label>Discord (link)<input required type="url" value={form.discord_url} onChange={e=>setForm({...form,discord_url:e.target.value})} placeholder="https://discord.gg/..."/></label><label>Site próprio (opcional)<input type="url" value={form.website_url||""} onChange={e=>setForm({...form,website_url:e.target.value})} placeholder="https://..."/></label>
           <label>URL da logo<input value={form.logo_url||""} onChange={e=>setForm({...form,logo_url:e.target.value})} placeholder="URL da imagem ou envie abaixo"/></label><label className="upload-field"><span><UploadCloud size={15}/> Enviar logo (PNG, JPG, WEBP)</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onChange={e=>uploadFile(e,"logo_url")}/></label>
           <label>URL do banner<input value={form.banner_url||""} onChange={e=>setForm({...form,banner_url:e.target.value})} placeholder="URL do banner ou envie abaixo"/></label><label className="upload-field"><span><UploadCloud size={15}/> Enviar banner (GIF animado aceito)</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onChange={e=>uploadFile(e,"banner_url")}/></label>
