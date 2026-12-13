@@ -35,7 +35,9 @@ npm run preview
 ├── public/
 │   ├── _headers
 │   ├── robots.txt
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── images/
+│       └── satellit-logo.svg
 ├── package.json
 └── vite.config.js
 ```
@@ -52,7 +54,8 @@ A autenticação administrativa usa a Edge Function `admin-login`; os arquivos e
 
 ## Manutenção
 - `src/main.jsx`: comportamento, componentes, telas e integração com Supabase.
-- `src/style.css`: aparência, responsividade e imagens.
+- `src/style.css`: aparência e responsividade.
+- `public/images/`: imagens estáticas do site, acessíveis por caminhos como `/images/satellit-logo.svg`.
 - `index.html`: documento HTML de entrada.
 
 Não altere nomes de tabelas, bucket ou Edge Function sem atualizar também o projeto Supabase.
