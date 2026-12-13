@@ -1,43 +1,58 @@
-# Satellit MC — Portal de servidores
+# Satellit MC
 
-Portal React + Vite para a rede Satellit MC, integrado ao Supabase e pronto para Cloudflare Pages.
+Site da rede Satellit MC.
 
-## Desenvolvimento
+## Tecnologias
+- React 19
+- Vite 6
+- JavaScript (JSX)
+- CSS
+- Supabase (Auth, Database e Storage)
+- Lucide React
+
+## Executar localmente
+Requisitos: Node.js 20 ou superior e npm.
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Publicação no Cloudflare Pages
-- Framework preset: **Vite**
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Root directory: `/`
+Para gerar a versão de produção:
 
-O projeto já usa a URL e a chave **publishable** do Supabase SatellitMC como valores padrão em `src/lib/supabase.js`. Se preferir configurar pelo painel Cloudflare, use:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+```bash
+npm run build
+npm run preview
+```
 
-A chave publishable/anon é própria para frontend e depende das políticas RLS. Nunca coloque `service_role`, `sb_secret` ou senhas no repositório.
+## Estrutura
+```
+.
+├── index.html
+├── src/
+│   ├── main.jsx
+│   └── style.css
+├── public/
+│   ├── _headers
+│   ├── robots.txt
+│   └── favicon.svg
+├── package.json
+└── vite.config.js
+```
 
 ## Supabase
-Projeto: `rimyhojntkenujneoxtm`.
+O frontend usa uma chave publishable, própria para uso público no navegador. A segurança dos dados depende das políticas RLS, permissões do Storage e validações das Edge Functions. Nunca coloque uma chave `service_role`, senha ou segredo privado no frontend.
 
-Tabelas:
-- `servers`: diretório público dos servidores.
-- `site_admins`: administradores autorizados.
-- `server_requests`: solicitações enviadas pelo público.
-- `admin_login_attempts`: controle de tentativas de login.
+A autenticação administrativa usa a Edge Function `admin-login`; os arquivos enviados usam o bucket `server-media`.
 
-A função Edge `admin-login` já existe no projeto e aplica o bloqueio de IP após cinco falhas por cinco dias. Ela precisa ter o secret `SUPABASE_SERVICE_ROLE_KEY` configurado no ambiente da função. A tabela `site_admins` ainda está sem administradores: crie primeiro o usuário em Supabase Auth e depois adicione o UUID desse usuário à tabela `public.site_admins`. Não habilite cadastro público de administradores.
+## Deploy no Cloudflare Pages
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Framework preset: Vite (ou None, com os comandos acima)
 
-O bucket público `server-media` foi criado para logos e banners. A escrita é restrita a usuários presentes em `site_admins`; leitura pública permite exibir os banners, inclusive GIFs.
+## Manutenção
+- `src/main.jsx`: comportamento, componentes, telas e integração com Supabase.
+- `src/style.css`: aparência, responsividade e imagens.
+- `index.html`: documento HTML de entrada.
 
-## Rotas
-- `/#/`: página inicial e diretório.
-- `/#/server/ID`: página individual.
-- `/#/request`: solicitação de adição.
-- `/#/admin`: painel administrativo.
-
-## Dados
-Os tipos de parceria aceitos pelo banco são `associado`, `patrocinador` e `pego`. O painel mantém esses valores para respeitar a restrição existente no banco.
+Não altere nomes de tabelas, bucket ou Edge Function sem atualizar também o projeto Supabase.
